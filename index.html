@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Creative Playground</title>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Sans:wght@400;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#FCE8EF;--paper:#FFF7F9;--soft:#F7D9E4;--ink:#48232F;--muted:#785761;--accent:#76263F;--rose:#C56A87;--line:#E8C2CF;--pop:#F7D9E4;--pink:#C56A87}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:28px 18px 70px}
+h1{font:400 clamp(2.4rem,10vw,4.4rem)/.95 "Bagel Fat One",cursive;margin:0 0 6px}
+h2{font:400 1.8rem "Instrument Serif",Georgia,serif;margin:40px 0 8px}
+button,select{font:inherit;color:inherit;background:transparent;border:2px solid var(--ink);border-radius:99px;padding:6px 14px;cursor:pointer}
+select{background:var(--paper)}
+button:focus-visible,select:focus-visible{outline:3px solid #ff5d8f;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.card{background:var(--paper);border:2px solid var(--ink);border-radius:6px;padding:16px 18px;margin-top:14px}
+.card h3{margin:0;font-size:.95rem;flex:1}
+.card p{margin:8px 0 0;font:1.5rem/1.25 "Instrument Serif",Georgia,serif}
+.mini{padding:2px 11px;font-size:.85rem;border-width:1px}
+[aria-pressed=true]{background:var(--pop);color:#321b45}
+#prompt{box-shadow:8px 8px 0 var(--pink);margin-top:22px}
+#prompt p{font-size:clamp(2.1rem,7.5vw,3.3rem);line-height:1.08;font-style:italic}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 14px}
+.wide{grid-column:1/-1}
+.sw{display:flex;margin-top:10px}
+.sw button{flex:1;border:0;border-radius:0;height:104px;padding:6px 2px;display:flex;align-items:flex-end;justify-content:center;font-size:.75rem}
+.sw span{background:#fff;color:#111;border-radius:4px;padding:1px 4px}
+#go{display:block;width:100%;margin:22px 0 10px;padding:16px;background:var(--pop);color:#321b45;font:400 1.6rem "Bagel Fat One",cursive}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;display:none;white-space:nowrap}
+button,select,.card{border-color:var(--line)}button{color:var(--accent);background:var(--paper)}button:hover{background:var(--soft)}
+h1,h2,.card h3{color:var(--accent)}.muted,#note{color:var(--muted)}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--accent)}
+[aria-pressed=true],#go,[aria-pressed=true]:hover,#go:hover{background:var(--accent);color:#FFF7F9;border-color:var(--accent)}
+.seg{display:flex;gap:8px;margin:14px 0}.seg button{flex:1;padding:10px}
+.card a{color:var(--accent);display:inline-block;margin:8px 10px 0 0}.card .mini.copy{margin-top:8px}
+textarea{width:100%;min-height:210px;margin:12px 0 8px;padding:14px;border:2px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:14px/1.5 "DM Sans",sans-serif}
+#toast{background:var(--accent);color:#fff}[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>The Creative Playground</h1>
+<p class="muted">Make something just because.</p>
+<div class="seg" role="group" aria-label="Creative direction"><button type="button" data-mode="life">Life lately</button><button type="button" data-mode="random">Make something random</button></div>
+<div id="brief" class="grid" aria-live="polite"></div>
+<button id="go">Shuffle all unlocked</button>
+<div class="row"><button id="condense">Condense idea</button><button id="copy">Copy concise version</button><button id="save">Save to favorites</button><button id="unlock">Unlock everything</button></div>
+<div id="preview" hidden><textarea id="text" readonly aria-label="Concise version"></textarea><div class="row"><button id="copy2">Copy</button><button id="close">Close</button></div></div>
+<h2>Favorites in this browser</h2>
+<p id="note"></p>
+<div id="saved"></div>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+/* ===== EDIT YOUR INGREDIENTS HERE: one item per line, no backticks inside ===== */
+const LIFE_PROMPTS=`Something you want to remember about this version of yourself
+A feeling you haven’t figured out how to explain
+What life feels like lately
+A conversation you keep thinking about
+Things that made this week feel like yours
+A letter to a future version of yourself
+Something you are currently figuring out
+A small moment that meant more than you expected
+Things you don’t want to forget about this season
+Something you changed your mind about
+A question you’re happy to leave unanswered
+What “home” looks like at the moment
+Something you’d tell yourself from a year ago
+Things you want to remember from this month
+A place tied to a particular version of yourself
+Something you didn’t realize you would miss
+A snapshot of who you are right now
+Document a memory through objects, not people
+What this season of your life looks like
+A memory told in colors and textures
+Things you wish you had photographed more
+Document a completely average Tuesday
+Make an ordinary moment look important
+Document your day without showing your face
+A collection of small moments from this week
+An inventory of your life lately
+Photograph something you normally wouldn’t photograph
+Five things that existed in your world today
+Things currently living in your bag
+Things that made today feel a little better
+A tiny museum of objects within arm’s reach
+The view from where you usually sit
+A color you keep running into
+A receipt, ticket or scrap and what surrounds it
+Today’s weather as a mood board
+One word that fits right now, made huge
+A portrait of your snack
+Make something about a moment when you felt completely yourself
+Capture five little details from your day
+Make something about a memory you associate with a particular color
+Document something that made an ordinary day feel different
+Tell the story of something taking up space in your mind
+Create a visual journal entry about a recent experience
+Make something about a moment you didn’t realize would become a memory
+Tell the story of an ordinary object that means more than it should
+Make something about the little things that make up your life right now
+Create something inspired by a random thought from today
+Make a page about something you’re looking forward to
+Retell a tiny interaction like it’s front-page news
+Show your current routine as a map
+Document what has quietly changed lately`;
+const RANDOM_PROMPTS=`Create an unnecessary ranking of things from your week
+Review something that doesn’t normally get reviewed
+Design a fictional magazine cover about your life
+If this week were a product, design its packaging
+Things you have unreasonably strong opinions about
+A completely unnecessary infographic about your life
+A love letter to something mundane
+A missing poster for your motivation, a sock or a snack
+The field guide to creatures in your home (objects count)
+A movie poster for a tiny errand
+An award ceremony for objects that did their best
+Your horoscope, written by your water bottle
+Experiment with fonts that shouldn’t work together
+Make something intentionally imperfect
+Create a design without using photographs
+Create something that looks like a magazine page
+Make handwriting the main design element
+Create something without explaining what it means
+Draw a sound you heard today
+Build a face or a place out of type
+Design a stamp for an imaginary country
+Turn a list into something that isn’t a list
+Zoom in until something ordinary looks strange
+Redesign a label from something you own
+Create something using only one photograph
+Design a magazine cover about a completely fictional obsession
+Advertise a product that doesn’t exist
+Make an unnecessarily dramatic poster about a banana
+Design packaging for an imaginary beverage
+Sell a mundane household object like it’s luxury
+Visually rank five completely unrelated things
+Design a poster for a fictional event
+Make an infographic answering a question nobody asked
+Invent a brand for something that shouldn’t be a brand
+Make a magazine spread about a fictional character
+Turn a random word into a typographic experiment: “soup”
+Write a menu for a restaurant on the moon
+Design an album cover for an imaginary band
+Launch a campaign for a completely unnecessary invention
+Write a dramatic warning label for something harmless
+Send a postcard from a place that isn’t real
+Make an advertisement from the wrong decade
+Make something intentionally ugly
+Report on a fictional cultural phenomenon
+Argue visually for something completely ridiculous
+Make something that means nothing but looks interesting
+Invent a holiday and design its flyer
+Create a trading card for a very tired pigeon
+Make instructions for assembling a cloud`;
+const LIFE_PARTS=`A moment
+A memory
+A feeling
+A person
+A place
+A conversation
+An ordinary object
+Something you noticed
+Something you are experiencing now
+Something you are looking forward to
+Something you want to remember
+Something that has changed
+Something you are learning about yourself
+A detail from your day
+A small interaction
+A part of your routine
+A recent experience
+A random thought
+Something hard to put into words
+Something that stirred an emotion`;
+/* YOUR PERSONAL CONTEXT: add lines between the backticks, e.g.
+   A place I go often: (name it)
+   When filled in, these are picked about half the time. */
+const MY_LIFE=``;
+/* Pinterest search phrases */
+const STYLES=`Funky editorial typography graphic design
+Personal journal digital scrapbook layout
+Experimental typography poster design
+Colorful magazine collage graphic design
+Playful photo journal editorial layout
+Retro maximalist graphic design poster
+Handwritten typography photography collage
+Photo dump editorial graphic design
+Digital scrapbook personal journal aesthetic
+Playful mixed font graphic design
+Vintage editorial collage design
+Colorful cutout typography poster
+Minimalist personal journal graphic design
+Y2K experimental typography design
+Modern zine layout photography typography
+Messy editorial collage graphic design
+Vintage advertisement poster design
+Creative photo collage magazine layout
+Risograph zine layout design
+Mixed media art journal page
+Scanned objects collage graphic design
+Film contact sheet editorial layout
+Minimalist photography magazine spread
+Nostalgic scrapbook ephemera layout
+Quirky packaging design illustration
+Maximalist sticker collage design
+Handmade zine cut and paste
+Doodle on photo creative journaling
+Brutalist typography poster design
+Receipt style graphic design
+Museum label editorial design
+Retro diner menu design
+Surreal collage art poster
+Swiss grid typography poster
+Junk journal page ideas
+Polaroid memory page design`;
+/* Canva fonts. Type names exactly as Canva lists them */
+const DISPLAY=`Anton
+Bungee
+Bungee Shade
+Bebas Neue
+Abril Fatface
+Shrikhand
+Chewy
+Coiny
+Cherry Bomb One
+Bangers
+Black Ops One
+Barriecito
+Climate Crisis
+Erica One
+Passion One`;
+const SUPPORT=`Playfair Display
+DM Sans
+DM Serif Display
+Cormorant Garamond
+Montserrat
+Quicksand
+Courier Prime
+League Spartan
+Merriweather
+Lato
+Cinzel
+Libre Baskerville
+Glacial Indifference
+Bitter
+Lekton`;
+const HANDWRITTEN=`Caveat
+Caveat Brush
+Pacifico
+Dancing Script
+Homemade Apple
+Permanent Marker
+Architects Daughter
+Allura
+Alex Brush
+Bad Script
+Berkshire Swash
+Parisienne
+Coming Soon
+Crafty Girls`;
+const MOODS=`Low and slow
+Cozy and a bit nostalgic
+Playful and experimental
+Dramatic for no reason
+Soft and quiet
+Chaotic in a good way
+Deadpan and serious about something silly
+Curious
+Sunny and loud
+Dreamy
+Matter-of-fact
+Tender`;
+/* Name | 3 or 4 hex codes */
+const PALETTES=`Lavender Lime | #C9B6F2 #B7E23C #5B2A5E #FFF6E0
+Tomato Blush | #E8432E #F7B8C4 #FFF1E6 #2B2024
+Cherry Cocoa | #4A2A1F #A4112F #F2D5C4 #F4E9D8
+Dusty Sky | #7D9BB5 #F4EAD5 #2F4357 #FFF4E6
+Butter Moss | #F8E27A #6B7A3A #FBF6E3 #3C4222
+Plum Punch | #7A1FD1 #FF7A1A #FDF0FF #F4E9D8
+Terracotta Field | #B5654A #8A8660 #D9C5A0 #4B3B30
+Crayon Box | #E3262F #1F5BD8 #FFD21F #111111
+Sherbet Nap | #FFD3BA #C7E8D5 #D9CCFF #FFF2A8
+Traffic Argument | #FF4FA3 #00A88F #D7D100 #5A3A22
+Blue Monologue | #0B1F66 #2C55C9 #8FA9F0 #E3EAFF
+Green Room | #0F3D2E #2E7D55 #9ED3A8 #EAF6EA
+Pink Entirely | #8C1446 #E0447C #FF9EC0 #FFE4EE
+Newsprint | #1C1C1C #7A766E #E9E4D8 #D8321F
+Pool Party | #00B2CA #FF6F61 #FFE66D #F7FFF7
+Night Market | #16122E #FF2E88 #2EF2C9 #FFC43D
+Olive Martini | #5C5B28 #C3BE6A #EFEAD0 #C4362A
+Grape Soda | #3D1C6B #9B5DE5 #F15BB5 #FEE440
+Library Card | #E8D8B0 #2D4A3E #9A3B2E #33261D
+Peach Static | #FF9F7A #5D5FEF #FDEBD3 #2B2024
+Swamp Glam | #4F5D2F #C77DFF #E0B84C #1F2417
+Ice and Rust | #CFE8EF #B4501E #27343B #FFF4E6
+Bubblegum Office | #FF85C0 #B8BCC2 #2B4BF2 #FFFFFF
+Mustard Denim | #D9A404 #34568B #F3EBDD #F4E9D8
+Watermelon Rind | #FF5268 #1E7F4F #CDEB8B #161616
+Fog | #3F4248 #8D929A #C9CCD1 #F1F2F4
+Soft Focus | #E8D5D0 #B7C4B1 #F6F1EA #8C7B75
+Midnight Velvet | #120C1F #4B1238 #8E1F3C #D9A441
+Cloud Milk | #F7FAFC #DCEAF5 #FBE4EC #FFF3C4
+Seventies Den | #C65D21 #E3A72F #6E7F3A #3E2417`;
+const RULES=`Include one tiny detail nobody else would notice
+Hide a date somewhere
+Leave one corner completely empty
+Let something run off the edge
+Include a footnote
+Add an arrow pointing at something unimportant
+Use a real quote you overheard or said
+Repeat one element three times
+Make one thing far too big
+Make one thing very small
+Include a texture from your surroundings
+Add a fake price tag
+Number something that doesn’t need numbering
+Keep a mistake in
+Overlap two things on purpose
+Include a time of day
+Use a shape as a recurring character
+Write one sentence by hand
+Cross something out but keep it readable
+Add a title that sounds far too serious
+Include something circular
+Start with the background
+Stop after 15 minutes if you like
+Include an object you touched today
+Give something a nickname
+Add a stamp or seal
+Let the palette tint at least one image or shape
+Include a secret message
+Tilt something
+Add a tiny legend or key
+Sneak in your initials
+Include a list of exactly three
+Label something obvious
+Make the margins part of it
+Include a place name, real or invented
+Use negative space as a shape
+Add one thing that doesn’t belong
+Finish with a doodle
+Put the most important thing off-center
+Include a question
+Add a “sold out” or “limited edition” note
+Make a version only you fully understand`;
+
+/* ===== APP LOGIC (no need to edit below) ===== */
+const $=id=>document.getElementById(id);
+const lines=t=>t.split('\n').map(s=>s.trim()).filter(Boolean);
+const LABELS={prompt:'Your assignment',life:'Look at it through',style:'Pinterest search',fonts:'Canva fonts',colors:'Color palette',rule:'Optional creative detail',mood:'Mood'};
+let mode='life',now={},locked={},memory=[],stored=true;const kept={};
+const keys=()=>Object.keys(LABELS).filter(k=>k!=='life'||mode==='life');
+const lockKey=k=>k==='prompt'||k==='life'?k+mode:k;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const recent={};
+function fresh(k,all){const seen=recent[k]||(recent[k]=[]);let from=all.filter(x=>!seen.includes(x));if(!from.length)from=all;const v=pick(from);seen.push(v);while(seen.length>Math.min(6,all.length-1))seen.shift();return v}
+function fontSet(){
+  const d=lines(DISPLAY),s=lines(SUPPORT),h=lines(HANDWRITTEN),r=Math.random();
+  const set=r<.15?[pick([...d,...h])]:r<.25?[pick(d),pick(s),pick(h)]:[pick(d),pick(Math.random()<.5?s:h)];
+  return set.join(' + ');
+}
+function roll(k){
+  if(k==='fonts'){let v;do v=fontSet();while(v===now.fonts);now.fonts=v;return}
+  if(k==='life'){const mine=lines(MY_LIFE);now.life=fresh(k,mine.length&&Math.random()<.5?mine:lines(LIFE_PARTS));return}
+  const src={prompt:mode==='life'?LIFE_PROMPTS:RANDOM_PROMPTS,style:STYLES,colors:PALETTES,rule:RULES,mood:MOODS}[k];
+  now[k]=fresh(k==='prompt'?k+mode:k,lines(src));
+}
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function btn(text,fn,cls){const b=el('button',text,cls);b.type='button';b.onclick=fn;return b}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t.timer);t.timer=setTimeout(()=>t.style.display='none',1800)}
+function copy(text){
+  const old=()=>{const a=el('textarea');a.value=text;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();if(ok)return toast('Copied');$('preview').hidden=false;$('text').value=text;$('text').select();toast('Select and copy the text')};
+  navigator.clipboard?navigator.clipboard.writeText(text).then(()=>toast('Copied'),old):old();
+}
+const palette=s=>{const[name,hex='']=s.split('|');return{name:name.trim(),hex:hex.trim().split(/\s+/)}};
+
+const fontNames=f=>(f.fonts||f.type||'').split(' + ');
+const loaded=new Set();
+function preview(name){if(!loaded.has(name)){loaded.add(name);const l=el('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(name).replace(/%20/g,'+');document.head.append(l)}const p=el('p',name);p.style.fontFamily='"'+name+'",serif';return p}
+function draw(){
+  $('brief').textContent='';
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  for(const k of keys()){
+    const label=LABELS[k],on=!!locked[lockKey(k)];
+    const c=el('section','',['prompt','colors','style','fonts'].includes(k)?'card wide':'card');c.id=k;
+    const top=el('div','','row'),lock=btn(on?'🔒 Locked':'🔓 Lock',()=>{locked[lockKey(k)]=!on;draw()},'mini');
+    lock.setAttribute('aria-pressed',on);lock.setAttribute('aria-label',(on?'Unlock ':'Lock ')+label);
+    const again=btn('Shuffle',()=>{roll(k);draw()},'mini');again.disabled=on;again.style.opacity=on?.4:1;again.setAttribute('aria-label','Shuffle '+label);
+    top.append(el('h3',label),lock,again);c.append(top);
+    if(k==='colors'){
+      const p=palette(now[k]),sw=el('div','','sw');c.append(el('p',p.name));
+      for(const h of p.hex){const b=btn('',()=>copy(h));b.style.background=h;b.title='Copy '+h;b.append(el('span',h));sw.append(b)}
+      c.append(sw);
+    }else if(k==='fonts'){const n=fontNames(now);n.forEach((f,i)=>{c.append(el('small',n.length===1?'One font':['Primary','Secondary','Accent'][i],'muted'),preview(f))});c.append(btn('Copy names',()=>copy(now.fonts),'mini copy'))}
+    else{c.append(el('p',now[k]));if(k==='style'){const a=el('a','Open in Pinterest');a.href='https://www.pinterest.com/search/pins/?q='+encodeURIComponent(now.style);a.target='_blank';a.rel='noopener';c.append(btn('Copy search phrase',()=>copy(now.style),'mini copy'),a)}}
+    $('brief').append(c);
+  }
+  if(!$('preview').hidden)$('text').value=asText(snapshot());
+}
+function asText(f){
+  const p=palette(f.colors);
+  return ['**'+f.prompt+'**',f.mode==='random'?'Make something random':f.mode==='life'?'Life lately':'',f.life?'Look at it through: '+f.life.toLowerCase():'','Inspiration: '+f.style,'Fonts: '+fontNames(f).join(' + '),'Colors: '+p.hex.join(', '),'Optional detail: '+f.rule].filter(Boolean).join('\n');
+}
+const snapshot=()=>({...Object.fromEntries(keys().map(k=>[k,now[k]])),mode});
+
+function load(){try{return JSON.parse(localStorage.getItem('playground-favorites'))||[]}catch(e){stored=false;return memory}}
+function store(list){memory=list;try{localStorage.setItem('playground-favorites',JSON.stringify(list))}catch(e){stored=false}drawSaved()}
+let favorites=[];
+function drawSaved(){
+  $('note').textContent=!stored?'This view can’t keep favorites after you close it. Paste the ones you want into Notion.':favorites.length?'A holding spot in this browser. It does not sync to Notion.':'Nothing yet. Saved ideas stay in this browser, not in Notion.';
+  $('saved').textContent='';
+  favorites.forEach((f,i)=>{
+    const c=el('div','','card'),r=el('div','','row');c.append(el('p',f.prompt),el('small',fontNames(f).join(' + ')+', '+palette(f.colors).name,'muted'));
+    r.style.marginTop='10px';
+    r.append(btn('Restore',()=>{if(f.mode)setMode(f.mode);const{mode:m,type,...rest}=f;Object.assign(now,rest);if(type&&!f.fonts)now.fonts=type;locked={};draw();scrollTo(0,0)},'mini'),btn('Copy',()=>copy(asText(f)),'mini'),btn('Remove',()=>{favorites.splice(i,1);store(favorites)},'mini'));
+    c.append(r);$('saved').append(c);
+  });
+}
+function setMode(m){
+  if(m===mode)return;
+  kept[mode]={prompt:now.prompt,life:now.life};mode=m;
+  if(kept[m])Object.assign(now,kept[m]);else{roll('prompt');if(m==='life')roll('life')}
+  draw();
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$('go').onclick=()=>{const open=keys().filter(k=>!locked[lockKey(k)]);if(!open.length)return toast('Everything is locked');open.forEach(roll);draw()};
+$('unlock').onclick=()=>{locked={};draw()};
+$('condense').onclick=()=>{$('preview').hidden=false;$('text').value=asText(snapshot());$('preview').scrollIntoView({block:'nearest'})};
+$('close').onclick=()=>$('preview').hidden=true;
+$('copy').onclick=$('copy2').onclick=()=>copy(asText(snapshot()));
+$('save').onclick=()=>{const f=snapshot();if(favorites.some(x=>asText(x)===asText(f)))return toast('Already saved');favorites.unshift(f);store(favorites);toast('Saved in this browser')};
+
+keys().forEach(roll);
+favorites=load();draw();drawSaved();
+</script>
+</body>
+</html>
